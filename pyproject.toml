@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forgecache"
+version = "0.1.0"
+description = "Hermetic monorepo CI build runner and two-tier content-addressable artifact cache"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+
+[project.scripts]
+forgecache = "forgecache.cli:main"

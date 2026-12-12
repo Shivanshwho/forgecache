@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.tmp
+.DS_Store
+.pytest_cache/
+.mypy_cache/
+build_out/
+dist/
+*.egg-info/
+metrics*.json
+baseline_ci_metrics.json
+final_ci_metrics.json

@@ -1,0 +1,164 @@
+{
+  "project": "acme-commerce-monorepo",
+  "targets": [
+    {
+      "name": "core_schema",
+      "sources": [
+        "src/core_schema.py"
+      ],
+      "deps": [],
+      "env_keys": [],
+      "build_cost_s": 0.1
+    },
+    {
+      "name": "legacy_assets",
+      "sources": [
+        "src/legacy_assets.py"
+      ],
+      "deps": [],
+      "env_keys": [
+        "LOG_FORMAT"
+      ],
+      "build_cost_s": 0.42
+    },
+    {
+      "name": "crypto_lib",
+      "sources": [
+        "src/crypto_lib.py"
+      ],
+      "deps": [
+        "core_schema"
+      ],
+      "env_keys": [],
+      "build_cost_s": 0.12
+    },
+    {
+      "name": "billing_pkg",
+      "sources": [
+        "src/billing_pkg.py"
+      ],
+      "deps": [
+        "core_schema"
+      ],
+      "env_keys": [
+        "BUILD_MODE"
+      ],
+      "build_cost_s": 0.22
+    },
+    {
+      "name": "catalog_pkg",
+      "sources": [
+        "src/catalog_pkg.py"
+      ],
+      "deps": [
+        "core_schema"
+      ],
+      "env_keys": [
+        "FEATURE_FLAGS"
+      ],
+      "build_cost_s": 0.14
+    },
+    {
+      "name": "auth_pkg",
+      "sources": [
+        "src/auth_pkg.py"
+      ],
+      "deps": [
+        "core_schema",
+        "crypto_lib"
+      ],
+      "env_keys": [
+        "BUILD_MODE"
+      ],
+      "build_cost_s": 0.14
+    },
+    {
+      "name": "api_service",
+      "sources": [
+        "src/api_service.py"
+      ],
+      "deps": [
+        "auth_pkg",
+        "billing_pkg",
+        "catalog_pkg"
+      ],
+      "env_keys": [
+        "BUILD_MODE"
+      ],
+      "build_cost_s": 0.16
+    },
+    {
+      "name": "worker_service",
+      "sources": [
+        "src/worker_service.py"
+      ],
+      "deps": [
+        "billing_pkg",
+        "legacy_assets"
+      ],
+      "env_keys": [
+        "BUILD_MODE"
+      ],
+      "build_cost_s": 0.14
+    },
+    {
+      "name": "web_bundle",
+      "sources": [
+        "src/web_bundle.py"
+      ],
+      "deps": [
+        "catalog_pkg",
+        "auth_pkg"
+      ],
+      "env_keys": [
+        "BUILD_MODE",
+        "FEATURE_FLAGS"
+      ],
+      "build_cost_s": 0.18
+    },
+    {
+      "name": "unit_tests",
+      "sources": [
+        "src/unit_tests.py"
+      ],
+      "deps": [
+        "auth_pkg",
+        "billing_pkg",
+        "catalog_pkg"
+      ],
+      "env_keys": [],
+      "build_cost_s": 0.14
+    },
+    {
+      "name": "integration_tests",
+      "sources": [
+        "src/integration_tests.py"
+      ],
+      "deps": [
+        "api_service",
+        "worker_service"
+      ],
+      "env_keys": [
+        "BUILD_MODE"
+      ],
+      "build_cost_s": 0.18
+    },
+    {
+      "name": "release_bundle",
+      "sources": [
+        "src/release_bundle.py"
+      ],
+      "deps": [
+        "api_service",
+        "worker_service",
+        "web_bundle",
+        "unit_tests",
+        "integration_tests"
+      ],
+      "env_keys": [
+        "BUILD_MODE"
+      ],
+      "build_cost_s": 0.14
+    }
+  ]
+}
