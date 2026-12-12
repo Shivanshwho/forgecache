@@ -1,0 +1,81 @@
+{
+  "title": "ForgeCache CAS — SLO & Cache Health",
+  "uid": "forgecache-slo-v1",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "L2 Cache Hit Ratio (%)",
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
+      "targets": [
+        {
+          "expr": "100 * sum(rate(forgecache_cache_hits_total[5m])) / clamp_min(sum(rate(forgecache_cache_hits_total[5m])) + sum(rate(forgecache_cache_misses_total[5m])), 1)",
+          "legendFormat": "Hit Ratio %"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Stored Cache Bytes",
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 6 },
+      "targets": [
+        {
+          "expr": "forgecache_bytes_stored",
+          "legendFormat": "Bytes"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "LRU Evictions (Total)",
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 6 },
+      "targets": [
+        {
+          "expr": "forgecache_evictions_total",
+          "legendFormat": "Evictions"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Checksum Errors Rejected",
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 6 },
+      "targets": [
+        {
+          "expr": "forgecache_checksum_errors_total",
+          "legendFormat": "Checksum Errors"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "HTTP Request Rate by Route & Status",
+      "gridPos": { "x": 0, "y": 6, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (route, status) (rate(forgecache_http_requests_total[1m]))",
+          "legendFormat": "{{route}} ({{status}})"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Average Request Latency (ms)",
+      "gridPos": { "x": 12, "y": 6, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "1000 * rate(forgecache_request_duration_seconds_sum[5m]) / clamp_min(rate(forgecache_request_duration_seconds_count[5m]), 1)",
+          "legendFormat": "Mean Latency (ms)"
+        }
+      ]
+    }
+  ]
+}

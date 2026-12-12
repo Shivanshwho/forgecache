@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "forgecache"
-version = "0.1.0"
+version = "0.5.0"
 description = "Hermetic monorepo CI build runner and two-tier content-addressable artifact cache"
 readme = "README.md"
 license = { text = "MIT" }

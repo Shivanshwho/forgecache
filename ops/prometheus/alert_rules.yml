@@ -1,0 +1,34 @@
+groups:
+  - name: forgecache_slo_alerts
+    rules:
+      - alert: ForgeCacheHighErrorRateFastBurn
+        expr: |
+          (
+            sum(rate(forgecache_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(forgecache_http_requests_total[5m])), 1)
+          ) > 0.02
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "ForgeCache CAS 5xx error rate above 2% (fast burn)"
+          description: "Remote artifact CAS is returning elevated 5xx errors; runners may trip circuit breakers."
+
+      - alert: ForgeCacheChecksumMismatchDetected
+        expr: increase(forgecache_checksum_errors_total[5m]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ForgeCache rejected tampered or corrupt artifact upload"
+          description: "One or more PUT /v1/artifacts requests failed X-Content-SHA256 verification."
+
+      - alert: ForgeCacheHighEvictionChurn
+        expr: rate(forgecache_evictions_total[5m]) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "ForgeCache LRU eviction thrashing detected"
+          description: "Cache eviction rate exceeds 1 entry/sec; consider raising max_bytes quota."
