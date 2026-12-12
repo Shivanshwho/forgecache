@@ -45,6 +45,19 @@ class TestForgeCacheRunner(unittest.TestCase):
             artifact = json.load(f)
         self.assertEqual(artifact["env"]["BUILD_MODE"], "staging")
 
+    def test_env_invalidation_and_early_cutoff(self):
+        staging_hash = self.build("staging").results["release_bundle"].output_hash
+        prod_hash = self.build("prod").results["release_bundle"].output_hash
+        self.assertNotEqual(staging_hash, prod_hash)
+
+        self.append_file("src/core_schema.py", "\n# non-semantic PR note\n")
+        self.assertEqual(self.build("prod").rebuilt_targets, ["core_schema"])
+
+    def test_corrupt_cache_checksum_rejected(self):
+        self.write_json(self.cache._entry_path("k1"), {"payload": "{}", "sha256": "bad"})
+        with self.assertRaises(ValueError):
+            self.cache.lookup("k1", os.path.join(self.ws, "out.json"))
+
     def test_sla_benchmark_suite(self):
         m = run_suite()
         self.assertEqual(m.phantom_hits_count, 0)

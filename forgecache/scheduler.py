@@ -1,4 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from typing import Callable, Dict, List, Tuple
 
 from forgecache.models import BuildTarget, TargetResult
@@ -48,7 +48,7 @@ def run_dag(
     build_fn: Callable[[BuildTarget, Dict[str, TargetResult]], TargetResult],
     max_workers: int = 4,
 ) -> Dict[str, TargetResult]:
-    """Execute DAG targets across worker threads (v0.1 static wave baseline)."""
+    """Execute DAG targets dynamically using a FIRST_COMPLETED ready-queue."""
     results: Dict[str, TargetResult] = {}
 
     def submit(pool: ThreadPoolExecutor, names: List[str], active: Dict) -> None:
@@ -56,10 +56,16 @@ def run_dag(
             n = names.pop(0)
             active[pool.submit(build_fn, targets[n], dict(results))] = n
 
-    for level in topological_levels(targets):
-        with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            active: Dict = {}
-            submit(pool, list(level), active)
-            for fut in as_completed(active):
-                results[active[fut]] = fut.result()
+    remaining, children, ready = build_dependency_graph(targets)
+    active: Dict = {}
+
+    with ThreadPoolExecutor(max_workers=max_workers) as pool:
+        while ready or active:
+            submit(pool, ready, active)
+            done, _ = wait(active, return_when=FIRST_COMPLETED)
+            for future in done:
+                name = active.pop(future)
+                results[name] = future.result()
+                unlock_dependents(name, remaining, children, ready)
+
     return results

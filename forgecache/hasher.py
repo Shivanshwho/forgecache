@@ -23,16 +23,18 @@ def compute_target_key(
     env: Dict[str, str],
     dep_output_hashes: Optional[Dict[str, str]] = None,
 ) -> str:
-    """Compute the cache key for a build target (v0.1 baseline implementation)."""
-    parts = [target.name, os.path.abspath(workspace_dir)]
+    """Compute a hermetic, relocatable early-cutoff cache key for a build target."""
+    dep_hashes = dep_output_hashes or {}
+    parts = [target.name]
 
-    for s in sorted(target.sources):
-        st = os.stat(os.path.join(workspace_dir, s))
-        parts.append(f"{s}:{st.st_mtime_ns}:{st.st_size}")
+    for rel_src in sorted(target.sources):
+        digest = compute_file_digest(os.path.join(workspace_dir, rel_src))
+        parts.append(f"src:{rel_src}={digest}")
+
+    for key in sorted(target.env_keys):
+        parts.append(f"env:{key}={env.get(key, '')}")
 
     for dep in sorted(target.deps):
-        for s in sorted(all_targets[dep].sources):
-            st = os.stat(os.path.join(workspace_dir, s))
-            parts.append(f"dep:{dep}:{st.st_mtime_ns}:{st.st_size}")
+        parts.append(f"dep:{dep}={dep_hashes[dep]}")
 
     return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:24]

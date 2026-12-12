@@ -3,17 +3,18 @@ import json
 import os
 import time
 from typing import Optional
+from uuid import uuid4
 
 
 class ArtifactCache:
-    """Shared filesystem artifact cache (v0.1 baseline implementation)."""
+    """Lock-free atomic checksummed filesystem artifact cache."""
 
     def __init__(self, cache_dir: str):
         self.cache_dir = cache_dir
         os.makedirs(self.cache_dir, exist_ok=True)
 
     def _entry_path(self, key: str) -> str:
-        return os.path.join(self.cache_dir, key)
+        return os.path.join(self.cache_dir, f"{key}.json")
 
     def _sha256(self, text: str) -> str:
         return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -43,22 +44,24 @@ class ArtifactCache:
             os.fsync(f.fileno())
 
     def lookup(self, key: str, dest_file: str) -> Optional[str]:
-        entry_dir = self._entry_path(key)
-        meta = self._read_json(os.path.join(entry_dir, "meta.json"))
-        art_path = os.path.join(entry_dir, "artifact.json")
-        if meta is None or not os.path.exists(art_path):
+        bundle = self._read_json(self._entry_path(key))
+        if bundle is None:
             return None
-        with open(art_path, "r", encoding="utf-8") as f:
-            raw = f.read()
-        self._restore_file(dest_file, raw)
-        return str(meta["output_hash"])
+        if self._sha256(bundle["payload"]) != bundle["sha256"]:
+            raise ValueError(f"Corrupt cache entry for key {key}")
+        self._restore_file(dest_file, bundle["payload"])
+        return str(bundle["output_hash"])
 
     def store(self, key: str, src_file: str, output_hash: str, slow_flush: bool = False) -> None:
-        entry_dir = self._entry_path(key)
-        os.makedirs(entry_dir, exist_ok=True)
         with open(src_file, "r", encoding="utf-8") as f:
             data = f.read()
-        meta = {"key": key, "output_hash": output_hash, "sha256": self._sha256(data)}
-        with open(os.path.join(entry_dir, "meta.json"), "w", encoding="utf-8") as f:
-            json.dump(meta, f)
-        self._write_chunks(os.path.join(entry_dir, "artifact.json"), data, slow_flush)
+        meta = {
+            "key": key,
+            "output_hash": output_hash,
+            "sha256": self._sha256(data),
+            "payload": data,
+        }
+        path = self._entry_path(key)
+        tmp = f"{path}.{uuid4()}.tmp"
+        self._write_chunks(tmp, json.dumps(meta), slow_flush)
+        os.replace(tmp, path)
