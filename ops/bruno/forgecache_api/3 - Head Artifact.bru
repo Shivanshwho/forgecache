@@ -1,0 +1,15 @@
+meta {
+  name: 3 - Head Artifact
+  type: http
+  seq: 3
+}
+
+head {
+  url: {{baseUrl}}/v1/artifacts/{{artifactKey}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+}

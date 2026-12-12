@@ -1,0 +1,26 @@
+meta {
+  name: 5 - Reject Bad Checksum
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/v1/artifacts/corrupt_probe
+  body: json
+  auth: inherit
+}
+
+headers {
+  X-Content-SHA256: 0000000000000000000000000000000000000000000000000000000000000000
+}
+
+body:json {
+  {
+    "output_hash": "bad_out",
+    "payload": "{\"tampered\":true}"
+  }
+}
+
+assert {
+  res.status: eq 400
+}

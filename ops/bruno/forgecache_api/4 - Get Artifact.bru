@@ -1,0 +1,16 @@
+meta {
+  name: 4 - Get Artifact
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/v1/artifacts/{{artifactKey}}
+  body: none
+  auth: inherit
+}
+
+assert {
+  res.status: eq 200
+  res.body.output_hash: eq out_demo_001
+}

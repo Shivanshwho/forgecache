@@ -1,0 +1,23 @@
+meta {
+  name: 2 - Put Artifact
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/v1/artifacts/{{artifactKey}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "output_hash": "out_demo_001",
+    "payload": "{\"target\":\"api_service\",\"ok\":true}"
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.stored: eq true
+}

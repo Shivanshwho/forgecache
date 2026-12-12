@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "ForgeCache CAS API",
+  "type": "collection",
+  "ignore": ["node_modules", ".git"]
+}
